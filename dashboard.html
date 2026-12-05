@@ -76,6 +76,29 @@
   .contact{white-space:nowrap;font-size:12.5px;}
   .pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:11px;background:var(--crit-tint);color:var(--crit);}
   .empty{color:var(--muted);font-size:13.5px;padding:14px 0;text-align:center;}
+  .pill.st-new{background:#fff1dc;color:#9a5b00} .pill.st-contacted{background:#e6efff;color:#2456b8}
+  .pill.st-resolved{background:var(--brand-tint);color:var(--brand-dark)} .pill.st-unresolved{background:#eee9ea;color:#6b6064}
+  .wait{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--crit)}
+  tr.case{cursor:pointer} tr.case:hover td{background:#fdf7f8}
+  .ctabs{display:flex;gap:6px;margin:4px 0 6px}
+  .ctab{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--hairline);background:#fff;color:var(--ink-2);cursor:pointer}
+  .ctab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .openbtn{font:inherit;font-size:12.5px;font-weight:650;color:var(--brand);background:none;border:1.5px solid var(--brand);border-radius:8px;padding:4px 10px;cursor:pointer;margin-top:8px}
+  .modal-bg{position:fixed;inset:0;background:rgba(42,29,33,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow-y:auto;padding:40px 14px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:620px;width:100%;padding:22px 22px 18px;box-shadow:0 30px 80px rgba(42,29,33,.3)}
+  .modal h3{margin:0 0 4px;font-size:18px} .modal .meta{color:var(--muted);font-size:13px;margin-bottom:12px}
+  .modal .msg{background:#fbf6f7;border-left:4px solid var(--crit);border-radius:8px;padding:12px 14px;font-size:14.5px;white-space:pre-wrap;margin-bottom:14px}
+  .modal .sec{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 6px}
+  .tpls{display:flex;flex-wrap:wrap;gap:6px}
+  .tpl{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:8px;border:1px solid var(--hairline);background:#fff;cursor:pointer}
+  .tpl.on{border-color:var(--brand);background:var(--brand-tint);color:var(--brand-dark);font-weight:650}
+  .modal textarea{width:100%;min-height:110px;font:inherit;font-size:14px;border:1px solid var(--hairline);border-radius:10px;padding:10px;margin-top:8px}
+  .row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .row-btns .btn{width:auto;margin-top:0;padding:9px 14px;font-size:14px}
+  .statbtn{font:inherit;font-size:13px;font-weight:650;padding:8px 12px;border-radius:9px;border:1.5px solid var(--hairline);background:#fff;cursor:pointer}
+  .statbtn.on{border-color:var(--brand);background:var(--brand);color:#fff}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
 
   /* ---- advanced dashboard ---- */
   .page-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:28px 0 4px;}
@@ -183,8 +206,8 @@
       <div class="kpi amber">
         <div class="kicon">🛡️</div>
         <div class="kn" id="kCaught">0</div>
-        <div class="kt">Complaints caught privately</div>
-        <div class="ks">Unhappy clients heard privately, before going public</div>
+        <div class="kt">Complaints resolved privately</div>
+        <div class="ks" id="kCaughtSub">Unhappy clients heard and helped before going public · last 30 days</div>
       </div>
       <div class="kpi green">
         <div class="kn" id="kRate">—</div>
@@ -220,11 +243,47 @@
       <h2>Needs your response</h2>
       <span class="period" id="inboxCount"></span>
     </div>
-    <div class="card" style="padding:8px 20px;">
+    <div class="card" style="padding:12px 20px 8px;">
+      <div class="ctabs">
+        <button class="ctab on" data-f="open">Open</button>
+        <button class="ctab" data-f="resolved">Resolved</button>
+        <button class="ctab" data-f="all">All</button>
+      </div>
       <table>
         <thead><tr><th>Feedback</th><th>From</th><th>When</th></tr></thead>
         <tbody id="complaints"></tbody>
       </table>
+    </div>
+
+    <!-- CASE VIEW -->
+    <div class="modal-bg" id="caseBg">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="cvTitle">Private feedback</h3>
+        <div class="meta" id="cvMeta"></div>
+        <div class="msg" id="cvMsg"></div>
+        <div class="sec">Reply to this client</div>
+        <div class="tpls" id="cvTpls"></div>
+        <textarea id="cvText"></textarea>
+        <div class="row-btns">
+          <a class="btn" id="cvEmail" href="#">Email reply</a>
+          <a class="btn ghost" id="cvSms" href="#">Text reply</a>
+          <button class="btn ghost" id="cvCopy" type="button">Copy text</button>
+        </div>
+        <div class="hint" id="cvHint"></div>
+        <div class="sec">Status</div>
+        <div class="row-btns" id="cvStatus">
+          <button class="statbtn" data-s="new">New</button>
+          <button class="statbtn" data-s="contacted">Contacted</button>
+          <button class="statbtn" data-s="resolved">Resolved</button>
+          <button class="statbtn" data-s="unresolved">Couldn't resolve</button>
+        </div>
+        <textarea id="cvNote" placeholder="Note for your team (optional), e.g. booked a free touch-up" style="min-height:60px"></textarea>
+        <div class="row-btns" style="justify-content:space-between">
+          <button class="btn" id="cvSave" type="button">Save status</button>
+          <button class="btn ghost" id="cvClose" type="button">Close</button>
+        </div>
+        <div class="hint" id="cvSaved"></div>
+      </div>
     </div>
 
     <!-- SETTINGS + QR, tucked away so analytics stay primary -->
@@ -2700,7 +2759,13 @@ var qrcode = function() {
       const happy=d.happy||0, unhappy=d.unhappy||0, complaints=d.complaints||0;
       // WINS — lead with what the practice is paying for. Non-completion (scans) is intentionally not shown.
       document.getElementById('kSent').textContent = happy;
-      document.getElementById('kCaught').textContent = complaints;
+      const rec = d.recovery || {};
+      if (rec.total){
+        document.getElementById('kCaught').textContent = rec.resolved + ' of ' + rec.total;
+        document.getElementById('kCaughtSub').textContent = (rec.rate||0) + '% of unhappy clients helped privately · last 30 days';
+      } else {
+        document.getElementById('kCaught').textContent = '0';
+      }
       const feedback = happy + unhappy;
       document.getElementById('kRate').textContent = feedback>0 ? Math.round(happy/feedback*100) + '%' : '—';
       // Sentiment split (happy vs needs-attention) — only among people who gave feedback
@@ -2789,18 +2854,112 @@ var qrcode = function() {
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  let CASES = [], FILTER = 'open', CUR = null, CUR_STATUS = null;
+  const STATUS_LABEL = { new:'New', contacted:'Contacted', resolved:'Resolved', unresolved:"Couldn't resolve" };
+  const TEMPLATES = [
+    ['Apology + call', "Hi {name}, this is {clinic}. Thank you for telling us about your visit, and I'm sorry it wasn't what you expected. Could we give you a call to hear more and make it right? What's a good time?"],
+    ['Offer a fix', "Hi {name}, thank you for your honest feedback. We'd like to make this right. Can we book you a complimentary follow-up appointment at a time that suits you?"],
+    ['Billing or price', "Hi {name}, thank you for flagging this. I've asked our manager to review your bill personally, and they'll get back to you within one business day."],
+    ['Wait time', "Hi {name}, I'm sorry about the wait during your visit. That's not the experience we want for you. We'd love to book your next appointment at a time we can guarantee you'll be seen promptly."]
+  ];
+
+  function hoursSince(ts){ const t = Date.parse(String(ts||'').replace(' ','T')+'Z'); return isNaN(t) ? 0 : (Date.now()-t)/3600000; }
+
   function renderComplaints(list){
-    const tb=document.getElementById('complaints');
+    CASES = list || [];
+    const open = CASES.filter(c => c.status==='new' || c.status==='contacted' || !c.status);
     const cnt=document.getElementById('inboxCount');
-    if(cnt) cnt.textContent = (list && list.length) ? (list.length + (list.length===1?' to respond to':' to respond to')) : 'All clear';
-    if(!list || !list.length){tb.innerHTML='<tr><td colspan="3" class="empty">No complaints yet — that’s a good thing.</td></tr>';return;}
-    tb.innerHTML=list.map(c=>`
-      <tr>
-        <td><span class="pill">Needs follow-up</span><div style="margin-top:7px;">${esc(c.message)}</div></td>
+    if(cnt) cnt.textContent = open.length ? (open.length + ' to respond to') : 'All clear';
+    const tb=document.getElementById('complaints');
+    const rows = CASES.filter(c => FILTER==='all' ? true : FILTER==='resolved' ? (c.status==='resolved'||c.status==='unresolved') : (c.status==='new'||c.status==='contacted'||!c.status));
+    if(!rows.length){
+      tb.innerHTML='<tr><td colspan="3" class="empty">' + (FILTER==='open' ? (CASES.length ? 'Nothing open — every note has been handled.' : 'No private feedback yet — that’s a good thing.') : 'Nothing here yet.') + '</td></tr>';
+      return;
+    }
+    tb.innerHTML=rows.map(c=>{
+      const st = c.status || 'new';
+      const h = hoursSince(c.created_at);
+      const wait = (st==='new' && h>48) ? `<span class="wait">waiting ${Math.floor(h/24)} days</span>` : '';
+      const msg = String(c.message||'');
+      return `<tr class="case" data-id="${c.id}">
+        <td><span class="pill st-${st}">${STATUS_LABEL[st]}</span>${wait}<div style="margin-top:7px;">${esc(msg.length>160?msg.slice(0,160)+'…':msg)}</div><button class="openbtn" type="button">Open &amp; reply</button></td>
         <td class="contact">${c.name?esc(c.name):'(left anonymous)'}${c.contact?'<br><span style="color:var(--muted)">'+esc(c.contact)+'</span>':''}</td>
         <td class="date">${esc(c.created_at)}</td>
-      </tr>`).join('');
+      </tr>`;}).join('');
   }
+
+  document.querySelectorAll('.ctab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.ctab').forEach(x => x.classList.toggle('on', x===b));
+    FILTER = b.dataset.f; renderComplaints(CASES);
+  }));
+  document.getElementById('complaints').addEventListener('click', e => {
+    const tr = e.target.closest('tr.case'); if (!tr) return;
+    openCase(CASES.find(c => String(c.id) === tr.dataset.id));
+  });
+
+  function contactKind(v){ v=String(v||'').trim(); if(/\S+@\S+\.\S+/.test(v)) return 'email'; if((v.match(/\d/g)||[]).length>=7) return 'phone'; return ''; }
+  function fillTemplate(i){
+    const name = (CUR && CUR.name) ? String(CUR.name).split(/\s+/)[0] : 'there';
+    const clinic = document.getElementById('fName').value || 'our clinic';
+    document.getElementById('cvText').value = TEMPLATES[i][1].replace('{name}', name).replace('{clinic}', clinic);
+    document.querySelectorAll('#cvTpls .tpl').forEach((b,j)=>b.classList.toggle('on', j===i));
+    updateLinks();
+  }
+  function updateLinks(){
+    const text = document.getElementById('cvText').value;
+    const kind = contactKind(CUR && CUR.contact);
+    const em = document.getElementById('cvEmail'), sm = document.getElementById('cvSms'), hint = document.getElementById('cvHint');
+    const subject = 'About your visit to ' + (document.getElementById('fName').value || 'our clinic');
+    em.style.display = kind==='email' ? '' : 'none';
+    sm.style.display = kind==='phone' ? '' : 'none';
+    if (kind==='email') em.href = 'mailto:' + CUR.contact.trim().replace(/[^A-Za-z0-9@._+-]/g,'') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text);
+    if (kind==='phone') sm.href = 'sms:' + CUR.contact.replace(/[^\d+]/g,'') + '?&body=' + encodeURIComponent(text);
+    hint.textContent = kind ? 'Opens your own ' + (kind==='email'?'email':'messages') + ' app with the reply filled in. Edit it before sending if you like.'
+                            : 'This client didn’t leave a phone or email, so you can’t reply directly. You can still note what you did and update the status.';
+  }
+  function setStatusButtons(st){ CUR_STATUS = st; document.querySelectorAll('#cvStatus .statbtn').forEach(b=>b.classList.toggle('on', b.dataset.s===st)); }
+
+  function openCase(c){
+    if(!c) return;
+    CUR = c;
+    document.getElementById('cvTitle').textContent = 'Private feedback' + (c.name ? ' from ' + c.name : '');
+    document.getElementById('cvMeta').textContent = (c.contact ? c.contact + ' · ' : 'No contact details · ') + 'received ' + (c.created_at||'');
+    document.getElementById('cvMsg').textContent = c.message || '';
+    document.getElementById('cvTpls').innerHTML = TEMPLATES.map((t,i)=>`<button class="tpl" type="button" data-i="${i}">${esc(t[0])}</button>`).join('');
+    document.getElementById('cvNote').value = c.resolution_note || '';
+    document.getElementById('cvSaved').textContent = '';
+    setStatusButtons(c.status || 'new');
+    fillTemplate(0);
+    document.getElementById('caseBg').classList.add('show');
+  }
+  function closeCase(){ document.getElementById('caseBg').classList.remove('show'); CUR = null; }
+
+  async function saveStatus(st){
+    if(!CUR || !LIVE) return;
+    try {
+      const r = await api('/api/complaints/' + CUR.id + '/status', { method:'POST', body: JSON.stringify({ status: st, note: document.getElementById('cvNote').value }) });
+      const d = await r.json();
+      if (!r.ok){ document.getElementById('cvSaved').textContent = d.error || 'Could not save.'; return; }
+      CUR.status = st; CUR.resolution_note = document.getElementById('cvNote').value;
+      document.getElementById('cvSaved').textContent = 'Saved.';
+      renderComplaints(CASES); loadStats();
+    } catch(e){}
+  }
+
+  document.getElementById('cvTpls').addEventListener('click', e => { const b=e.target.closest('.tpl'); if(b) fillTemplate(+b.dataset.i); });
+  document.getElementById('cvText').addEventListener('input', updateLinks);
+  document.getElementById('cvStatus').addEventListener('click', e => { const b=e.target.closest('.statbtn'); if(b) setStatusButtons(b.dataset.s); });
+  document.getElementById('cvSave').addEventListener('click', () => saveStatus(CUR_STATUS));
+  document.getElementById('cvClose').addEventListener('click', closeCase);
+  document.getElementById('caseBg').addEventListener('click', e => { if (e.target.id==='caseBg') closeCase(); });
+  // Replying marks the case Contacted (if it was New)
+  ['cvEmail','cvSms'].forEach(id => document.getElementById(id).addEventListener('click', () => { if (CUR && (CUR.status||'new')==='new'){ setStatusButtons('contacted'); saveStatus('contacted'); } }));
+  document.getElementById('cvCopy').addEventListener('click', () => {
+    const t = document.getElementById('cvText').value;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>{ document.getElementById('cvCopy').textContent='Copied'; setTimeout(()=>document.getElementById('cvCopy').textContent='Copy text',1500); });
+    if (CUR && (CUR.status||'new')==='new'){ setStatusButtons('contacted'); saveStatus('contacted'); }
+  });
+
   resume();
 </script>
 </body>

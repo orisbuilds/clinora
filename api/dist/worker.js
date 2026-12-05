@@ -1993,10 +1993,24 @@ var src_default = {
         const slug = a.client.slug;
         const rows = await env.DB.prepare("SELECT action, COUNT(*) AS n FROM events WHERE slug = ? GROUP BY action").bind(slug).all();
         const counts = { scan: 0, happy: 0, unhappy: 0 };
-        for (const r of rows.results || [])
-          counts[r.action] = r.n;
+        for (const r2 of rows.results || [])
+          counts[r2.action] = r2.n;
         const comp = await env.DB.prepare("SELECT COUNT(*) AS n FROM complaints WHERE slug = ?").bind(slug).first();
-        return json({ scans: counts.scan, happy: counts.happy, unhappy: counts.unhappy, complaints: comp ? comp.n : 0 });
+        const rec = await env.DB.prepare(
+          "SELECT status, COUNT(*) AS n FROM complaints WHERE slug = ? AND created_at >= datetime('now','-30 days') GROUP BY status"
+        ).bind(slug).all();
+        const r = { new: 0, contacted: 0, resolved: 0, unresolved: 0 };
+        for (const x of rec.results || [])
+          if (x.status in r)
+            r[x.status] = x.n;
+        const total30 = r.new + r.contacted + r.resolved + r.unresolved;
+        return json({
+          scans: counts.scan,
+          happy: counts.happy,
+          unhappy: counts.unhappy,
+          complaints: comp ? comp.n : 0,
+          recovery: { ...r, open: r.new + r.contacted, total: total30, rate: total30 ? Math.round(r.resolved / total30 * 100) : null }
+        });
       }
       if (path === "/api/timeseries" && request.method === "GET") {
         const a = await authClient(env, request);
@@ -2030,9 +2044,27 @@ var src_default = {
         if (a.error)
           return a.error;
         const rows = await env.DB.prepare(
-          "SELECT id, message, name, contact, status, created_at FROM complaints WHERE slug = ? ORDER BY id DESC LIMIT 100"
+          "SELECT id, message, name, contact, status, contacted_at, resolved_at, resolution_note, created_at FROM complaints WHERE slug = ? ORDER BY id DESC LIMIT 200"
         ).bind(a.client.slug).all();
         return json({ complaints: rows.results || [] });
+      }
+      const cm = path.match(/^\/api\/complaints\/(\d+)\/status$/);
+      if (cm && request.method === "POST") {
+        const a = await authClient(env, request);
+        if (a.error)
+          return a.error;
+        const id = parseInt(cm[1], 10);
+        const status = String(body.status || "");
+        if (!["new", "contacted", "resolved", "unresolved"].includes(status))
+          return json({ error: "Unknown status" }, 400);
+        const row = await env.DB.prepare("SELECT id, contacted_at FROM complaints WHERE id = ? AND slug = ?").bind(id, a.client.slug).first();
+        if (!row)
+          return json({ error: "Not found" }, 404);
+        const note = body.note != null ? String(body.note).slice(0, 1e3) : null;
+        await env.DB.prepare(
+          "UPDATE complaints SET status = ?, contacted_at = CASE WHEN ? IN ('contacted','resolved','unresolved') THEN COALESCE(contacted_at, datetime('now')) ELSE contacted_at END, resolved_at = CASE WHEN ? IN ('resolved','unresolved') THEN datetime('now') ELSE NULL END, resolution_note = COALESCE(?, resolution_note) WHERE id = ? AND slug = ?"
+        ).bind(status, status, status, note, id, a.client.slug).run();
+        return json({ ok: true, id, status });
       }
       if (path === "/api/profile" && request.method === "PUT") {
         const a = await authClient(env, request);
