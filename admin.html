@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Clinora Admin</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root{--ink:#2a1d21;--muted:#7f6f74;--brand:#b4475f;--brand-dark:#8e3448;--tint:#f8e7eb;--bg:#f8f1f2;--card:#fff;--line:#ecdde1;--bad:#b42318;--good:#067647}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px} h2{font-size:16px;margin:0 0 10px}
+  .muted{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--tint);border-color:var(--brand)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:620px){.row{grid-template-columns:1fr}}
+  button{margin-top:12px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+  button:hover{background:var(--brand-dark)}
+  button.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+  button.red{background:var(--bad)} button:disabled{opacity:.4;cursor:not-allowed}
+  .err{color:var(--bad);font-size:13px;margin-top:8px}
+  .hidden{display:none!important}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .topline button{margin-top:0}
+  .summary{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)} .summary b{color:var(--ink)}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+  td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+  td .name{font-weight:700} td small{color:var(--muted)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .on{background:#dcfae6;color:var(--good)} .off{background:#eee9ea;color:#6b6064}
+  .badge{white-space:nowrap} .pilot{background:var(--tint);color:var(--brand-dark)} .due{background:#fff4d6;color:#8a5a00}
+  .mini{margin:0 4px 4px 0;padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .mini.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+  .mini.remove{background:#fff;color:var(--bad);border:1.5px solid var(--bad)}
+  .mini select{width:auto;padding:5px 8px;font-size:12.5px}
+  .panel{border:2px solid var(--brand);background:#fffafb}
+  .danger{border:2px solid var(--bad);background:#fffafa} .danger h2{color:var(--bad)}
+  .secret{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:.5px;background:var(--tint);border-radius:10px;padding:10px 14px;display:inline-block;margin:4px 0}
+  .copyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .copyrow button{margin-top:0}
+  .linkbox{word-break:break-all;font-size:13px;background:#faf5f6;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:4px 0}
+  .ok{color:var(--good);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="/favicon.svg" width="30" height="30" alt=""> Clinora Admin</h1>
+  <div class="muted">Private tool. Your admin code stays in this browser tab only — closing the tab forgets it.</div>
+
+  <!-- LOCK -->
+  <section class="card" id="lockCard">
+    <h2>Admin code</h2>
+    <input id="tok" type="password" autocomplete="off" placeholder="Enter your admin code">
+    <button id="unlock">Unlock</button>
+    <div class="err hidden" id="lockErr">Wrong code</div>
+  </section>
+
+  <div id="tools" class="hidden">
+
+    <!-- CLIENT LIST -->
+    <section class="card">
+      <div class="topline">
+        <h2 style="margin:0">Your spas</h2>
+        <div>
+          <button class="ghost" id="refresh">Refresh</button>
+          <button id="showAdd">+ Add client</button>
+        </div>
+      </div>
+      <div class="summary" id="summary" style="margin-top:8px"></div>
+      <input id="filter" placeholder="Search by name or email" style="margin-top:12px">
+      <div class="tablewrap" id="list"></div>
+    </section>
+
+    <!-- ADD CLIENT -->
+    <section class="card panel hidden" id="addCard">
+      <h2>Add a client</h2>
+      <div class="row">
+        <div><label>Spa name *</label><input id="a_name" placeholder="Glow Aesthetics"></div>
+        <div><label>Login email *</label><input id="a_email" type="email" placeholder="owner@glowaesthetics.com"></div>
+        <div><label>Google review link</label><input id="a_google" placeholder="https://g.page/r/…/review"></div>
+        <div><label>Lead provider (optional)</label><input id="a_provider" placeholder="Jessica, RN"></div>
+        <div><label>Plan (after the 30-day free pilot)</label>
+          <select id="a_plan"><option value="standard">Standard — $299/mo + $300 setup</option><option value="annual">Annual — $2,990/yr</option></select></div>
+        <div><label>Scan-link code</label><input id="a_slug" placeholder="glow-aesthetics"></div>
+      </div>
+      <button id="addGo">Create account &amp; send welcome email</button>
+      <button class="ghost" id="addCancel">Cancel</button>
+      <div class="err hidden" id="addErr"></div>
+    </section>
+
+    <!-- RESULT: shows a password once -->
+    <section class="card panel hidden" id="resultCard">
+      <h2 id="r_title">Account created</h2>
+      <div class="muted" id="r_mail"></div>
+      <label>Password (shown once — copy it to your tracker)</label>
+      <div class="copyrow"><span class="secret" id="r_pw"></span><button class="mini ghost" data-copy="r_pw">Copy</button></div>
+      <div id="r_extra">
+        <label>Scan link</label>
+        <div class="copyrow"><div class="linkbox" id="r_scan"></div><button class="mini ghost" data-copy="r_scan">Copy</button></div>
+        <a id="r_qr" class="mini" href="#" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;background:var(--brand);color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px">Download QR</a>
+      </div>
+      <button class="ghost" id="r_close">Done</button>
+    </section>
+
+    <!-- REMOVE -->
+    <section class="card danger hidden" id="rmCard">
+      <h2>Remove a spa permanently</h2>
+      <p style="margin:0">This deletes <b id="rm_name"></b> and all its scans, feedback and logins. It can't be undone. <b>Not paying?</b> Use Pause instead — nothing is lost.</p>
+      <label for="rm_confirm">Type the spa name exactly to confirm</label>
+      <input id="rm_confirm" autocomplete="off">
+      <button class="red" id="rm_go" disabled>Remove permanently</button>
+      <button class="ghost" id="rm_cancel">Cancel</button>
+      <div class="err hidden" id="rmErr"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+  var API = "https://clinora-api.orisbuilds.workers.dev";
+  var TOKEN = "";
+  var CLIENTS = [];
+  var RM = null;
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function show(el, on){ (typeof el==="string"?$(el):el).classList.toggle("hidden", !on); }
+  function slugify(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); }
+  try { TOKEN = sessionStorage.getItem("clinora_admin") || ""; } catch(e){}
+
+  async function call(path, method, body){
+    var r = await fetch(API + path, {
+      method: method || "GET",
+      headers: { "Content-Type":"application/json", "Authorization":"Bearer " + TOKEN },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    var d = await r.json().catch(function(){ return {}; });
+    if (r.status === 401){ lock(); throw new Error(d.error || "Wrong code"); }
+    if (!r.ok) throw new Error(d.error || ("Error " + r.status));
+    return d;
+  }
+
+  function lock(){
+    TOKEN = ""; try { sessionStorage.removeItem("clinora_admin"); } catch(e){}
+    show("tools", false); show("lockCard", true);
+  }
+
+  async function unlock(){
+    TOKEN = $("tok").value.trim() || TOKEN;
+    show("lockErr", false);
+    try {
+      await load();
+      try { sessionStorage.setItem("clinora_admin", TOKEN); } catch(e){}
+      $("tok").value = "";
+      show("lockCard", false); show("tools", true);
+    } catch(e){ show("lockErr", true); }
+  }
+
+  async function load(){
+    var d = await call("/api/admin/clients");
+    CLIENTS = d.clients || [];
+    render();
+  }
+
+  function today(){ return new Date().toISOString().slice(0,10); }
+
+  function render(){
+    var q = $("filter").value.trim().toLowerCase();
+    var live = CLIENTS.filter(function(c){ return c.active; }).length;
+    var pilots = CLIENTS.filter(function(c){ return c.active && c.pilot_ends && c.pilot_ends >= today(); }).length;
+    $("summary").innerHTML = "<span><b>" + live + "</b> active</span><span><b>" + (CLIENTS.length-live) + "</b> paused</span><span><b>" + pilots + "</b> in free pilot</span>";
+    var rows = CLIENTS.filter(function(c){
+      return !q || (c.spa_name||"").toLowerCase().indexOf(q) >= 0 || (c.email||"").toLowerCase().indexOf(q) >= 0;
+    });
+    if (!rows.length){ $("list").innerHTML = '<p class="muted" style="margin-top:14px">' + (CLIENTS.length ? "No matches." : "No spas yet — add your first one.") + "</p>"; return; }
+    var html = "<table><thead><tr><th>Med spa</th><th>Login email</th><th>Plan</th><th>Status</th><th>Pilot ends</th><th>Last 30 days</th><th>Actions</th></tr></thead><tbody>";
+    rows.forEach(function(c){
+      var inPilot = c.pilot_ends && c.pilot_ends >= today();
+      var pilot = c.pilot_ends ? ('<span class="badge ' + (inPilot ? "pilot" : "due") + '">' + esc(c.pilot_ends) + (inPilot ? "" : " · bill now") + "</span>") : "—";
+      html += "<tr>" +
+        '<td><div class="name">' + esc(c.spa_name) + "</div><small>" + esc(c.slug) + " · joined " + esc((c.created_at||"").slice(0,10)) + "</small></td>" +
+        "<td>" + esc(c.email) + "</td>" +
+        '<td><span class="mini"><select data-act="plan" data-slug="' + esc(c.slug) + '">' +
+          '<option value="standard"' + (c.plan==="standard"?" selected":"") + ">Standard</option>" +
+          '<option value="annual"' + (c.plan==="annual"?" selected":"") + ">Annual</option></select></span></td>" +
+        '<td><span class="badge ' + (c.active ? "on\">Active" : "off\">Paused") + "</span></td>" +
+        "<td>" + pilot + "</td>" +
+        "<td><small>" + c.scans_30d + " scans · " + c.happy_30d + " to Google · " + c.complaints_30d + " private</small></td>" +
+        "<td>" +
+          '<button class="mini ghost" data-act="' + (c.active ? "pause" : "resume") + '" data-slug="' + esc(c.slug) + '">' + (c.active ? "Pause" : "Resume") + "</button>" +
+          '<button class="mini ghost" data-act="reset" data-slug="' + esc(c.slug) + '">Reset password</button>' +
+          '<a class="mini ghost" style="display:inline-block;text-decoration:none;border:1.5px solid var(--brand);color:var(--brand);padding:5px 10px;border-radius:8px" target="_blank" rel="noopener" href="' + API + "/api/qr.svg?slug=" + encodeURIComponent(c.slug) + '">QR</a>' +
+          '<button class="mini remove" data-act="remove" data-slug="' + esc(c.slug) + '">Remove…</button>' +
+        "</td></tr>";
+    });
+    $("list").innerHTML = html + "</tbody></table>";
+  }
+
+  function find(slug){ return CLIENTS.filter(function(c){ return c.slug === slug; })[0]; }
+
+  function showResult(title, mailOk, email, password, scanUrl, qrUrl){
+    $("r_title").textContent = title;
+    $("r_mail").innerHTML = mailOk ? '<span class="ok">✓ Email sent to ' + esc(email) + "</span>" : '<span style="color:var(--bad)">The email could not be sent — give the password to ' + esc(email) + " yourself.</span>";
+    $("r_pw").textContent = password;
+    show("r_extra", !!scanUrl);
+    if (scanUrl){ $("r_scan").textContent = scanUrl; $("r_qr").href = qrUrl; }
+    show("resultCard", true);
+    $("resultCard").scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+
+  $("list").addEventListener("click", async function(e){
+    var b = e.target.closest("button[data-act]"); if (!b) return;
+    var slug = b.getAttribute("data-slug"), act = b.getAttribute("data-act"), c = find(slug);
+    try {
+      if (act === "pause" || act === "resume"){
+        b.disabled = true;
+        await call("/api/admin/clients/" + slug + "/status", "POST", { active: act === "resume" });
+        await load();
+      } else if (act === "reset"){
+        if (!window.confirm("Send a new password to " + c.email + "? Their current password stops working.")) return;
+        var d = await call("/api/admin/clients/" + slug + "/reset-password", "POST", {});
+        showResult("New password for " + c.spa_name, d.emailed, c.email, d.password, null, null);
+      } else if (act === "remove"){
+        RM = c; $("rm_name").textContent = c.spa_name; $("rm_confirm").value = ""; $("rm_go").disabled = true;
+        show("rmErr", false); show("rmCard", true); $("rmCard").scrollIntoView({ behavior:"smooth", block:"center" });
+      }
+    } catch(err){ alertBox(err.message); }
+  });
+
+  $("list").addEventListener("change", async function(e){
+    var s = e.target.closest("select[data-act=plan]"); if (!s) return;
+    try { await call("/api/admin/clients/" + s.getAttribute("data-slug") + "/plan", "POST", { plan: s.value }); await load(); }
+    catch(err){ alertBox(err.message); }
+  });
+
+  function alertBox(msg){ $("summary").insertAdjacentHTML("afterend", '<div class="err" id="tmpErr">' + esc(msg) + "</div>"); setTimeout(function(){ var t=$("tmpErr"); if(t) t.remove(); }, 6000); }
+
+  // add client
+  $("showAdd").onclick = function(){ show("addCard", true); show("addErr", false); $("a_name").focus(); };
+  $("addCancel").onclick = function(){ show("addCard", false); };
+  var slugTouched = false;
+  $("a_slug").addEventListener("input", function(){ slugTouched = true; });
+  $("a_name").addEventListener("input", function(){ if (!slugTouched) $("a_slug").value = slugify($("a_name").value); });
+  $("addGo").onclick = async function(){
+    show("addErr", false);
+    var body = {
+      spa_name: $("a_name").value.trim(), email: $("a_email").value.trim(),
+      google_url: $("a_google").value.trim(), provider_name: $("a_provider").value.trim(),
+      plan: $("a_plan").value, slug: $("a_slug").value.trim()
+    };
+    if (!body.spa_name || !body.email){ $("addErr").textContent = "Spa name and login email are required."; show("addErr", true); return; }
+    $("addGo").disabled = true;
+    try {
+      var d = await call("/api/admin/clients", "POST", body);
+      ["a_name","a_email","a_google","a_provider","a_slug"].forEach(function(id){ $(id).value = ""; }); slugTouched = false;
+      show("addCard", false);
+      showResult("Account created for " + body.spa_name, d.emailed, body.email, d.password, d.scan_url, d.qr_url);
+      await load();
+    } catch(err){ $("addErr").textContent = err.message; show("addErr", true); }
+    $("addGo").disabled = false;
+  };
+
+  // remove
+  $("rm_confirm").addEventListener("input", function(){ $("rm_go").disabled = !RM || $("rm_confirm").value.trim() !== RM.spa_name; });
+  $("rm_cancel").onclick = function(){ RM = null; show("rmCard", false); };
+  $("rm_go").onclick = async function(){
+    try {
+      await call("/api/admin/clients/" + RM.slug, "DELETE", { confirm: $("rm_confirm").value.trim() });
+      RM = null; show("rmCard", false); await load();
+    } catch(err){ $("rmErr").textContent = err.message; show("rmErr", true); }
+  };
+
+  // copy buttons
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-copy]"); if (!b) return;
+    var t = $(b.getAttribute("data-copy")).textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ b.textContent = "Copied"; setTimeout(function(){ b.textContent = "Copy"; }, 1500); });
+  });
+  $("r_close").onclick = function(){ show("resultCard", false); $("r_pw").textContent = ""; };
+  $("refresh").onclick = function(){ load().catch(function(e){ alertBox(e.message); }); };
+  $("filter").addEventListener("input", render);
+  $("unlock").onclick = unlock;
+  $("tok").addEventListener("keydown", function(e){ if (e.key === "Enter") unlock(); });
+  if (TOKEN) unlock();
+})();
+</script>
+</body>
+</html>

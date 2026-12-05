@@ -1,0 +1,12 @@
+name = "clinora-api"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+
+# Variables are set on the live Worker in the Cloudflare dashboard (FROM_EMAIL, SITE_URL)
+# and kept on every deploy. Never list FROM_EMAIL here: it would overwrite the live sender.
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "clinora"
+database_id = "PASTE_THE_ID_FROM_wrangler_d1_create_HERE"

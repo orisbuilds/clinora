@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>How was your treatment?</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root{
+    --brand:#b4475f; --brand-dark:#8e3448; --brand-tint:#f8e7eb;
+    --ink:#2a1d21; --ink-2:#5b4a4f; --muted:#8f7f84;
+    --surface:#ffffff; --page:#f8f1f2; --hairline:rgba(42,29,33,.10);
+    --good:#0ca30c; --crit:#d03b3b; --radius:16px;
+    /* How was your treatment? — patient-facing honey accent (Clinora rose accent) */
+    --honey1:#E8B4A6; --honey2:#D48F7E; --honey-ink:#3b2228; --honey-muted:#9a7a80;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--page); color:var(--ink); line-height:1.5;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .demo-tag{
+    width:100%; background:#fbf1dd; color:#7a5200; font-size:12px;
+    text-align:center; padding:6px 10px;
+  }
+  .phone{
+    width:100%; max-width:440px; margin:0 auto; padding:0 20px 40px;
+    flex:1; display:flex; flex-direction:column;
+  }
+  header.brand{
+    text-align:center; padding:34px 0 22px;
+  }
+  .logo{
+    width:68px; height:68px; border-radius:16px; margin:0 auto 14px;
+    background:linear-gradient(135deg,var(--brand),var(--brand-dark));
+    color:#fff; display:grid; place-items:center; font-weight:700; font-size:22px;
+    box-shadow:0 8px 20px rgba(180,71,95,.28);
+  }
+  .brand h1{font-size:30px; margin:0; font-weight:700; letter-spacing:-.4px; line-height:1.15;}
+  .brand .doc{font-size:13.5px; color:var(--muted); margin-top:3px;}
+  /* "How was your treatment?" honey question — sits under the spa's brand, never above it */
+  .howdwedo{font-size:21px; font-weight:700; text-align:center; margin:0 0 4px; color:var(--honey-ink); display:flex; align-items:center; justify-content:center; gap:8px;}
+  .howdwedo svg{flex:none;}
+
+  .card{
+    background:var(--surface); border:1px solid var(--hairline);
+    border-radius:var(--radius); box-shadow:0 2px 4px rgba(42,29,33,.05),0 12px 32px rgba(42,29,33,.06);
+    padding:28px 24px;
+  }
+  .screen{display:none;}
+  .screen.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .prompt{font-size:20px; font-weight:650; text-align:center; margin:0 0 4px;}
+  .sub{font-size:14px; color:var(--ink-2); text-align:center; margin:0 0 24px;}
+
+  .choice{display:grid; gap:12px;}
+  .bigbtn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    font-size:17px; font-weight:600; padding:18px; border-radius:14px;
+    border:1px solid var(--hairline); background:#fff; color:var(--ink);
+    cursor:pointer; transition:transform .08s, box-shadow .15s, border-color .15s;
+  }
+  .bigbtn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(42,29,33,.08);}
+  .bigbtn .emo{font-size:22px;}
+  .bigbtn.happy{border-color:#ecc3cd;}
+  .bigbtn.happy:hover{border-color:var(--brand);}
+  .bigbtn.sad:hover{border-color:#e6a9a9;}
+
+  .cta{
+    display:block; width:100%; text-align:center; text-decoration:none;
+    font-size:17px; font-weight:650; padding:16px; border-radius:14px;
+    background:var(--brand); color:#fff; cursor:pointer; border:none;
+    box-shadow:0 8px 20px rgba(180,71,95,.28);
+  }
+  .cta:hover{background:var(--brand-dark);}
+  .gicon{width:20px;height:20px;vertical-align:-4px;margin-right:8px;}
+
+  label{display:block; font-size:13px; font-weight:600; color:var(--ink-2); margin:16px 0 6px;}
+  textarea,input{
+    width:100%; font-family:inherit; font-size:15px; padding:12px 14px;
+    border:1px solid var(--hairline); border-radius:12px; background:#fffbfc; color:var(--ink);
+  }
+  textarea{min-height:110px; resize:vertical;}
+  input:focus,textarea:focus{outline:2px solid var(--brand-tint); border-color:var(--brand);}
+  .hint{font-size:12px; color:var(--muted); margin-top:5px;}
+
+  .success{text-align:center; padding:6px 0;}
+  .check{
+    width:66px;height:66px;border-radius:50%; margin:6px auto 16px;
+    background:var(--good); color:#fff; display:grid; place-items:center; font-size:34px;
+  }
+  .nudge{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#fff7e6;border:1.5px solid #f5c26b;font-size:14px;line-height:1.45}
+  .nudge.show{display:block}
+  .nudge b{display:block;margin-bottom:4px}
+  .nudge .row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .nudge button{flex:1;min-width:120px;padding:10px 12px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;border:1.5px solid var(--brand)}
+  .nudge .add{background:var(--brand);color:#fff}
+  .nudge .skip{background:#fff;color:var(--brand)}
+  .softlink{display:block; text-align:center; margin-top:20px; font-size:12.5px; color:var(--muted);}
+  .softlink a{color:var(--muted); text-decoration:underline;}
+  .back{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;margin-top:18px;display:block;width:100%;}
+  .privnote{display:block; text-align:center; margin-top:14px; font-size:11.5px; color:var(--muted); line-height:1.45;}
+  .privnote a{color:var(--muted); text-decoration:underline;}
+  footer.legal{margin-top:22px; text-align:center; font-size:11.5px; color:var(--muted);}
+  /* language switcher (only shown when the clinic's plan offers >1 language) */
+  .langs{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:14px;}
+  .langs[hidden]{display:none;}
+  .langs button{font:inherit; font-size:12.5px; font-weight:600; padding:6px 11px; border-radius:999px;
+    border:1px solid var(--hairline); background:#fff; color:var(--ink-2); cursor:pointer;}
+  .langs button[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:#fff;}
+  body.pending .phone{visibility:hidden;}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Georgian","Noto Sans Hebrew",sans-serif;}
+</style>
+</head>
+<body class="pending">
+<div class="demo-tag" id="demoBanner">Preview — backend not connected yet, so feedback isn't sent anywhere. Set <code>API_BASE</code> to go live.</div>
+<div class="phone">
+  <header class="brand">
+    <h1 id="pName">&nbsp;</h1>
+    <div class="doc" id="pDoc" style="display:none"></div>
+    <div class="langs notranslate" id="langs" translate="no" hidden></div>
+  </header>
+
+  <div class="card">
+    <!-- SCREEN 1: ASK -->
+    <div class="screen active" id="s-ask">
+      <div class="howdwedo">
+        <svg viewBox="0 0 104 104" width="24" height="24" aria-hidden="true">
+          <defs><linearGradient id="hny" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8B4A6"/><stop offset="1" stop-color="#D48F7E"/></linearGradient></defs>
+          <rect width="104" height="104" rx="30" fill="url(#hny)"/>
+          <path d="M32 28 h40 a12 12 0 0 1 12 12 v20 a12 12 0 0 1 -12 12 h-14 l-12 12 v-12 h-14 a12 12 0 0 1 -12 -12 v-20 a12 12 0 0 1 12 -12 z" fill="#ffffff"/>
+          <circle cx="46" cy="46" r="3.6" fill="#D48F7E"/><circle cx="66" cy="46" r="3.6" fill="#D48F7E"/>
+          <path d="M44 56 a12 12 0 0 0 24 0" fill="none" stroke="#D48F7E" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <span data-t="howd">How was your treatment?</span>
+      </div>
+      <p class="sub" data-t="ask_sub">Your feedback helps us care for you even better.</p>
+      <div class="choice">
+        <button class="bigbtn happy" onclick="goHappy()"><span class="emo">😊</span> <span data-t="good">I had a good experience</span></button>
+        <button class="bigbtn sad" onclick="go('sad')"><span class="emo">😕</span> <span data-t="bad">Something wasn't right</span></button>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: HAPPY → GOOGLE -->
+    <div class="screen" id="s-happy">
+      <p class="prompt" data-t="happy_title">That's wonderful to hear! 🎉</p>
+      <p class="sub"><span data-t="happy_sub">Would you take a moment to share a quick Google review?</span><span id="doctorNudge"></span></p>
+      <p class="sub" id="redirNote" style="font-weight:600;color:var(--brand);display:none"><span data-t="redirecting">Opening Google reviews…</span></p>
+      <a class="cta" id="googleCta" href="#" rel="noopener">
+        <svg class="gicon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" opacity=".0"/><path fill="#fff" d="M24 19v6h8.4c-.9 2.7-3.4 4.6-6.4 4.6-3.9 0-7-3.1-7-7s3.1-7 7-7c1.7 0 3.3.6 4.5 1.7L34 14C31.9 12.1 28.6 11 24 11c-7.2 0-13 5.8-13 13s5.8 13 13 13c7.5 0 12.4-5.3 12.4-12.7 0-.9-.1-1.6-.2-2.3H24z"/></svg>
+        <span data-t="review_btn">Write a Google review</span>
+      </a>
+      <span class="softlink" data-t="thanks_help">Thanks for helping others find us.</span>
+      <button class="back" onclick="go('ask')" data-t="back">← Back</button>
+    </div>
+
+    <!-- SCREEN 3: SAD → PRIVATE FORM -->
+    <div class="screen" id="s-sad">
+      <p class="prompt" data-t="sad_title">We're sorry to hear that.</p>
+      <p class="sub" data-t="sad_sub">Tell us what happened and it goes straight to the clinic — privately. We read every note.</p>
+      <form onsubmit="submitComplaint(event)">
+        <label for="msg" data-t="l_msg">What went wrong?</label>
+        <textarea id="msg" required placeholder="Tell us in your own words…" data-tph="ph_msg"></textarea>
+        <label for="name"><span data-t="l_name">Your name</span> <span style="font-weight:400;color:var(--muted)" data-t="optional">(optional)</span></label>
+        <input id="name" type="text" placeholder="So we can follow up with you" data-tph="ph_name">
+        <label for="contact"><span data-t="l_contact">Phone or email</span> <span style="font-weight:400;color:var(--muted)" data-t="reply_hint">(so the clinic can reply)</span></label>
+        <input id="contact" type="text" placeholder="Best way to reach you" data-tph="ph_contact">
+        <div class="nudge" id="nudge" role="alert">
+          <b data-t="nudge_t">Without a phone or email, the clinic can't get back to you.</b>
+          <span data-t="nudge_q">Add one so they can make it right?</span>
+          <div class="row2">
+            <button type="button" class="add" id="nudgeAdd" data-t="nudge_add">Add contact</button>
+            <button type="button" class="skip" id="nudgeSkip" data-t="nudge_skip">Send anyway</button>
+          </div>
+        </div>
+        <button class="cta" type="submit" style="margin-top:20px;" data-t="send">Send privately to the clinic</button>
+      </form>
+      <span class="softlink"><span data-t="public_q">Prefer to post publicly instead?</span> <a id="googleSoft" href="#" target="_blank" rel="noopener" data-t="public_a">Leave a Google review</a>.</span>
+      <span class="privnote"><span data-t="priv_note">Your note goes only to this clinic, and your details are used only to reply to you.</span> <a href="/privacy.html" target="_blank" rel="noopener" data-t="priv_link">Privacy policy</a></span>
+      <button class="back" onclick="go('ask')" data-t="back">← Back</button>
+    </div>
+
+    <!-- SCREEN 4: THANK YOU -->
+    <div class="screen" id="s-done">
+      <div class="success">
+        <div class="check">✓</div>
+        <p class="prompt" data-t="done_title">Thank you.</p>
+        <p class="sub" data-t="done_sub">The clinic will personally look into this. If you left your contact details, someone will reach out.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="legal">
+    <span data-t="legal">We ask every client for honest feedback.</span> <span style="opacity:.85" data-t="powered">Powered by Clinora</span>
+  </footer>
+</div>
+
+<script>
+  /* ============================================================
+     CONFIG — set these two after you deploy the API (see api/BACKEND-SETUP.md)
+     - API_BASE: your Worker URL, e.g. "https://reputation-watch-api.<you>.workers.dev"
+                 Leave "" to keep this page in demo mode (logs to console, no network).
+     - SLUG:     which practice this QR belongs to. Can also be passed in the URL as ?p=slug
+     ============================================================ */
+  const API_BASE = "https://clinora-api.orisbuilds.workers.dev";
+  const SLUG = new URLSearchParams(location.search).get("p") || "";
+  const LIVE = API_BASE !== "";
+
+  /* ============================================================
+     LANGUAGES — which ones a clinic gets is decided by its market + plan
+     (stored on the clinic's record; see api/migrate-plan.sql):
+       US clinics            -> English only (unchanged)
+       Georgia · Standard    -> Georgian + English
+       Georgia · Pro         -> Georgian + English + Russian + Hebrew
+     The patient's phone language is picked automatically when it's allowed;
+     otherwise the clinic's first language. ?lang=xx in the URL overrides (for testing).
+     ============================================================ */
+  const LANG_NAMES = { ka:"Georgian", en:"English", ru:"Russian", he:"Hebrew" };
+  function languagesFor(p){
+        return ["en"];
+  }
+  const T = {
+    en: {
+      howd:"How was your treatment?", ask_sub:"Your feedback helps us care for you even better.",
+      good:"I had a good experience", bad:"Something wasn't right",
+      happy_title:"That's wonderful to hear! 🎉", happy_sub:"Would you take a moment to share a quick Google review?",
+      nudge:" If {name} made your visit special, feel free to mention them.",
+      redirecting:"Opening Google reviews…", review_btn:"Write a Google review", thanks_help:"Thanks for helping others find us.", back:"← Back",
+      sad_title:"We're sorry to hear that.", sad_sub:"Tell us what happened and it goes straight to the clinic — privately. We read every note.",
+      l_msg:"What went wrong?", ph_msg:"Tell us in your own words…", l_name:"Your name", optional:"(optional)",
+      ph_name:"So we can follow up with you", l_contact:"Phone or email", ph_contact:"Best way to reach you", reply_hint:"(so the clinic can reply)", nudge_t:"Without a phone or email, the clinic can't get back to you.", nudge_q:"Add one so they can make it right?", nudge_add:"Add contact", nudge_skip:"Send anyway",
+      send:"Send privately to the clinic", sending:"Sending…",
+      public_q:"Prefer to post publicly instead?", public_a:"Leave a Google review", priv_note:"Your note goes only to this clinic, and your details are used only to reply to you.", priv_link:"Privacy policy",
+      done_title:"Thank you.", done_sub:"The clinic will personally look into this. If you left your contact details, someone will reach out.",
+      legal:"We ask every client for honest feedback.", powered:"Powered by Clinora",
+      g_missing_t:"Missing spa code", g_missing_s:"Please scan the QR code at the front desk.",
+      g_nf_t:"We couldn’t find this spa", g_nf_s:"Please double-check the link, or ask the front desk.",
+      g_err_t:"Something went wrong", g_err_s:"Please try again in a moment.",
+      err_alert:"Sorry — something went wrong sending your feedback. Please try again, or call the clinic.",
+      title:"How was your treatment?"
+    }
+  };
+  let LANG = "en", PRACTICE = null;
+  const t = (k) => (T[LANG] && T[LANG][k] != null) ? T[LANG][k] : T.en[k];
+
+  // Best match between the phone's languages and the ones this clinic offers
+  function pickLang(allowed){
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q && allowed.includes(q)) return q;
+    const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""]);
+    for (const raw of prefs){
+      let code = String(raw).toLowerCase().split("-")[0];
+      if (code === "iw") code = "he";            // older Android code for Hebrew
+      if (allowed.includes(code)) return code;
+    }
+    // No match: a foreign phone (German, Arabic, Hebrew on Standard…) gets English —
+    // except Russian-language phones, which in Tbilisi are usually locals → clinic's first language.
+    const firstCode = String(prefs[0] || "").toLowerCase().split("-")[0];
+    if (allowed.includes("en") && firstCode !== "ru") return "en";
+    return allowed[0];
+  }
+
+  function applyLang(lang){
+    LANG = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.getAttribute("data-t")); });
+    document.querySelectorAll("[data-tph]").forEach(el => { el.placeholder = t(el.getAttribute("data-tph")); });
+    if (PRACTICE){
+      document.title = t("title") + " — " + PRACTICE.spa_name;
+      document.getElementById('doctorNudge').textContent =
+        PRACTICE.provider_name ? t("nudge").replace("{name}", PRACTICE.provider_name) : "";
+    }
+    document.querySelectorAll("#langs button").forEach(b =>
+      b.setAttribute("aria-pressed", b.dataset.lang === lang ? "true" : "false"));
+  }
+
+  function buildSwitcher(allowed){
+    const box = document.getElementById("langs");
+    if (allowed.length < 2){ box.hidden = true; return; }
+    box.innerHTML = "";
+    allowed.forEach(code => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.lang = code; b.textContent = LANG_NAMES[code];
+      b.addEventListener("click", () => applyLang(code));
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  }
+  function reveal(){ document.body.classList.remove("pending"); }
+  setTimeout(reveal, 5000); // safety net: never leave the page blank if something unexpected fails
+
+  // Hide the preview banner once the backend is connected (patients never see it live).
+  if (LIVE){ const b=document.getElementById('demoBanner'); if(b) b.style.display='none'; }
+
+  function go(screen){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('s-'+screen).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // Happy patient: count it, show a short thank-you, then send them straight to the clinic's Google review page.
+  // The button stays on screen as a fallback in case the redirect is blocked or slow.
+  let REDIR = null;
+  function googleUrl(){ return PRACTICE && PRACTICE.google_url ? PRACTICE.google_url : ""; }
+  function goHappy(){
+    go('happy');
+    track('happy');
+    const g = googleUrl();
+    clearTimeout(REDIR);
+    if (!g || !LIVE) return;
+    document.getElementById('redirNote').style.display = 'block';
+    REDIR = setTimeout(function(){ window.location.href = g; }, 2500);
+  }
+  document.addEventListener('click', function(e){
+    // leaving the happy screen (Back) cancels the pending redirect
+    if (e.target.closest && e.target.closest('#s-happy .back')) { clearTimeout(REDIR); document.getElementById('redirNote').style.display='none'; }
+  });
+
+  function track(what){
+    // 'what' here is the button label; map to a backend action
+    const action = what === 'google' ? 'happy' : what;
+    if (!LIVE){ console.log('[ReputationWatch demo] tracked', action); return; }
+    fetch(API_BASE + '/api/track', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ slug: SLUG, action }), keepalive: true
+    }).catch(e=>console.warn('track failed', e));
+  }
+
+  // ---- Load THIS practice's branding from the backend, then count the scan ----
+  function gateMessage(key){
+    applyLang("en");   // no clinic yet: best guess from the phone
+    const title = t(key + "_t"), sub = t(key + "_s");
+    document.getElementById('pName').textContent = title;
+    const card = document.querySelector('.card');
+    if (card) card.innerHTML =
+      '<p class="prompt" style="text-align:center">'+title+'</p>'+
+      '<p class="sub" style="text-align:center;margin-bottom:0">'+sub+'</p>';
+    reveal();
+  }
+  async function loadPractice(){
+    if (!SLUG){ gateMessage('g_missing'); return; }
+    try {
+      const r = await fetch(API_BASE + '/api/practice?slug=' + encodeURIComponent(SLUG));
+      if (!r.ok){ gateMessage('g_nf'); return; }
+      const p = await r.json();
+      PRACTICE = p;
+      document.getElementById('pName').textContent = p.spa_name;
+      const g = p.google_url || '#';
+      document.getElementById('googleCta').href = g;
+      document.getElementById('googleSoft').href = g;
+      const allowed = languagesFor(p);
+      buildSwitcher(allowed);
+      applyLang(pickLang(allowed));
+      reveal();
+      track('scan'); // count the scan now that the practice is confirmed
+    } catch(e){
+      gateMessage('g_err');
+    }
+  }
+  loadPractice();
+
+  // Contact nudge: the first Send with an empty phone/email shows a reminder; "Send anyway" still sends.
+  let SKIP_CONTACT = false;
+  document.getElementById('nudgeAdd').onclick = function(){
+    document.getElementById('nudge').classList.remove('show');
+    document.getElementById('contact').focus();
+  };
+  document.getElementById('nudgeSkip').onclick = function(){
+    SKIP_CONTACT = true;
+    document.getElementById('nudge').classList.remove('show');
+    document.querySelector('#s-sad form').requestSubmit();
+  };
+  document.getElementById('contact').addEventListener('input', function(){ document.getElementById('nudge').classList.remove('show'); });
+
+  async function submitComplaint(e){
+    e.preventDefault();
+    if (!document.getElementById('contact').value.trim() && !SKIP_CONTACT){
+      const n = document.getElementById('nudge'); n.classList.add('show');
+      n.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    const payload = {
+      slug: SLUG,
+      message: document.getElementById('msg').value,
+      name: document.getElementById('name').value || null,
+      contact: document.getElementById('contact').value || null
+    };
+    if (!LIVE){
+      console.log('[ReputationWatch demo] complaint captured (not sent):', payload);
+      go('done');
+      return;
+    }
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn){ btn.disabled = true; btn.textContent = t('sending'); }
+    try {
+      const r = await fetch(API_BASE + '/api/complaint', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      go('done');
+    } catch (err){
+      console.error('complaint submit failed', err);
+      if (btn){ btn.disabled = false; btn.textContent = t('send'); }
+      alert(t('err_alert'));
+    }
+  }
+</script>
+</body>
+</html>
